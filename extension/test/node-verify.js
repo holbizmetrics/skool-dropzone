@@ -810,6 +810,9 @@ function bytesEqual(a, b) {
       (txS.match(/speakerStop\(\);/g) || []).length >= 2 && txS.includes('l.speaker ? l.speaker + ": " : ""'));
     check("speaker NEGATIVE: the transport still never carries transcript content or names (F2 stays true)",
       !/send\(\{[^}]*(body|text|transcript|line|speaker)/.test(txS));
+    const pSrc2 = fs.readFileSync(path.join(__dirname, "..", "content", "panel.js"), "utf8");
+    check("panel version label NEGATIVE: no hand-typed version string; it reads the manifest",
+      !/sdz-version">v\d/.test(pSrc2) && /sdz-version">v\$\{sdzVersion\(\)\}/.test(pSrc2) && pSrc2.includes("chrome.runtime.getManifest().version"));
     const html2 = globalThis.window.SDZArchive.buildArchiveHtml({ room: "r", messages: [], transcript: [{ ts: 1789000002000, text: "hi", speaker: "<img src=x>" }] });
     check("speaker: archive shows the name, escaped", html2.includes("<b>&lt;img src=x&gt;:</b> hi") && !html2.includes("<img src=x>"));
   }

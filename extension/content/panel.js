@@ -177,6 +177,15 @@
 
   function renderPanel(host) {
     if (document.getElementById(PANEL_ID)) return;
+    // The label reads the manifest, so it cannot drift from the loaded version
+    // (it did: v0.8.8 loaded, panel said v0.8.7 from a hand-typed string).
+    function sdzVersion() {
+      try {
+        return chrome.runtime.getManifest().version;
+      } catch {
+        return "?";
+      }
+    }
     const panel = document.createElement("aside");
     panel.id = PANEL_ID;
     panel.setAttribute("aria-hidden", "true");
@@ -186,7 +195,7 @@
         <div class="sdz-title">
           <span class="sdz-dot" data-state="idle"></span>
           skool-dropzone
-          <span class="sdz-version">v0.8.7</span>
+          <span class="sdz-version">v${sdzVersion()}</span>
         </div>
         <div class="sdz-header-actions">
           <button class="sdz-dock" type="button" title="Move the panel to the left side" aria-label="Move the panel to the other side">⇄</button>
