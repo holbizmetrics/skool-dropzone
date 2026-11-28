@@ -85,6 +85,16 @@ Nobody else in the call sees any of this.
 
 **Result D:** ☐ passed ☐ failed — message: ______________________
 
+**Run 2026-11-28 (real call, about 16 people, v0.8.7, Brave, operator screenshots):**
+- Join room: PASSED. Green dot, "Joined", "Looking for other members with the same passphrase
+  in this call…", safe-word shown, no error. First time in a full call (before: empty room only).
+- Archive: PASSED. Empty room first → "Nothing to archive yet" (guard works, no empty file).
+  After one chat line: `skool-meeting-archive-2026-11-28-2227.html`, 1,563 bytes, holds the room
+  and the `test` line. Defect: the panel's own "Nothing to archive yet" notice was archived as a
+  chat line. Nit: neutral notices render red italic (same as "A member connected").
+- Panel over tiles: confirmed it hides the right tile column (5 people half covered). Push-aside
+  vs. overlay = operator's call, still open.
+
 Already passed 2026-11-23 (real call, 7 people, v0.8.7): **👥 Names** copied all 7 names from
 Skool's call data, including one person with no visible tile.
 
