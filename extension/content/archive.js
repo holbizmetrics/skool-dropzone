@@ -61,7 +61,14 @@
 <h1>skool-dropzone — meeting archive</h1>
 <div class="meta">Room: ${esc(d.room || "unknown")} · Saved: ${esc(when.toLocaleString())}</div>`);
 
-    const msgs = Array.isArray(d.messages) ? d.messages : [];
+    const att = d.attendance && Array.isArray(d.attendance.names) ? d.attendance : null;
+    if (att && att.names.length) {
+      parts.push(`<h2>Who was in the call (${att.names.length}, when saved)</h2>`);
+      parts.push(`<div class="meta">A snapshot at save time, not join/leave times. Display names as Skool shows them, not verified identities.${att.note ? " " + esc(att.note) : ""}</div>`);
+      parts.push(`<ul>${att.names.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`);
+    }
+
+    const msgs = (Array.isArray(d.messages) ? d.messages : []).filter((m) => m && !m.note);
     if (msgs.length) {
       parts.push(`<h2>Chat</h2>`);
       msgs.forEach((m) => {

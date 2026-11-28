@@ -810,6 +810,20 @@ function bytesEqual(a, b) {
       (txS.match(/speakerStop\(\);/g) || []).length >= 2 && txS.includes('l.speaker ? l.speaker + ": " : ""'));
     check("speaker NEGATIVE: the transport still never carries transcript content or names (F2 stays true)",
       !/send\(\{[^}]*(body|text|transcript|line|speaker)/.test(txS));
+    const html3 = globalThis.window.SDZArchive.buildArchiveHtml({
+      room: "r",
+      attendance: { names: ["Mark Kashef", "<b>x</b>"], note: "2 name(s) from Skool's call data (everyone in the call)." },
+      messages: [{ kind: "system", note: true, body: "Nothing to archive yet" }, { kind: "text", body: "hello", ts: 1 }],
+    });
+    check("archive: attendance section lists every name, escaped, with its count",
+      html3.includes("Who was in the call (2, when saved)") && html3.includes("<li>Mark Kashef</li>") && html3.includes("<li>&lt;b&gt;x&lt;/b&gt;</li>"));
+    check("archive NEGATIVE: panel notices (note:true) never land in the saved chat",
+      !html3.includes("Nothing to archive yet") && html3.includes("hello"));
+    check("archive NEGATIVE: no attendance given = no attendance section (never an empty list)",
+      !globalThis.window.SDZArchive.buildArchiveHtml({ room: "r", messages: [{ kind: "text", body: "a", ts: 1 }] }).includes("Who was in the call"));
+    const pSrc3 = fs.readFileSync(path.join(__dirname, "..", "content", "panel.js"), "utf8");
+    check("archive wired: panel sends attendance + only non-note messages; both panel notices are marked note:true",
+      /messages: content,\s*\n\s*attendance,/.test(pSrc3) && (pSrc3.match(/kind: "system", note: true/g) || []).length === 2);
     const pSrc2 = fs.readFileSync(path.join(__dirname, "..", "content", "panel.js"), "utf8");
     check("panel version label NEGATIVE: no hand-typed version string; it reads the manifest",
       !/sdz-version">v\d/.test(pSrc2) && /sdz-version">v\$\{sdzVersion\(\)\}/.test(pSrc2) && pSrc2.includes("chrome.runtime.getManifest().version"));

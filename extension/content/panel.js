@@ -1271,22 +1271,34 @@
 
   function saveArchive() {
     if (!window.SDZArchive) return;
-    if (!messages.length && !(window.SDZTranscribe && window.SDZTranscribe.lines.length)) {
-      addMessage({ kind: "system", body: "Nothing to archive yet — the archive captures chat, transcript, whiteboard, and shared files." });
+    // Panel notices (note:true) are UI feedback, not meeting content: they are
+    // neither archived nor counted as "something to archive" (live 2026-11-28:
+    // "Nothing to archive yet" ended up as a chat line in the saved file).
+    const content = messages.filter((m) => !m.note);
+    // Attendance (ROADMAP U8): who is in the call at the moment of saving.
+    // A snapshot, not join/leave times. Names only, local file, explicit click.
+    let attendance = null;
+    if (window.SDZRoster) {
+      const r = window.SDZRoster.read(document, skoolRoster);
+      if (r.names.length) attendance = { names: r.names, note: window.SDZRoster.describe(r) };
+    }
+    if (!content.length && !attendance && !(window.SDZTranscribe && window.SDZTranscribe.lines.length)) {
+      addMessage({ kind: "system", note: true, body: "Nothing to archive yet — the archive captures chat, transcript, whiteboard, shared files and who is in the call." });
       return;
     }
-    const files = messages
+    const files = content
       .filter((m) => m.kind === "file" || m.kind === "file-progress")
       .map((m) => ({ name: m.body, meta: m.meta || "" }));
     const bytes = window.SDZArchive.save({
       room: (window.SDZTransport && window.SDZTransport.room) || location.pathname,
       generatedAt: Date.now(),
-      messages,
+      messages: content,
+      attendance,
       transcript: window.SDZTranscribe ? window.SDZTranscribe.lines : [],
       whiteboardPng: window.SDZWhiteboard && window.SDZWhiteboard.snapshotPng ? window.SDZWhiteboard.snapshotPng() : null,
       files,
     });
-    addMessage({ kind: "system", body: `💾 Archive saved (${formatBytes(bytes)}) — one HTML file, opens anywhere, no expiry.` });
+    addMessage({ kind: "system", note: true, body: `💾 Archive saved (${formatBytes(bytes)}) — one HTML file, opens anywhere, no expiry.` });
   }
 
   // === messages ===
