@@ -75,9 +75,10 @@
     const tx = Array.isArray(d.transcript) ? d.transcript : [];
     if (tx.length) {
       parts.push(`<h2>Transcript</h2>`);
-      parts.push(`<div class="meta">Mic-based (v0) — the operator's microphone view of the meeting, not a certified record.</div>`);
+      parts.push(`<div class="meta">Mic-based (v0) — the operator's microphone view of the meeting, not a certified record. Names come from Skool's yellow speaker frame and are approximate at speaker changes.</div>`);
       tx.forEach((l) => {
-        parts.push(`<div class="msg"><span class="t">${esc(fmtTime(l.ts))}</span>${esc(l.text)}</div>`);
+        const who = typeof l.speaker === "string" && l.speaker ? `<b>${esc(l.speaker)}:</b> ` : "";
+        parts.push(`<div class="msg"><span class="t">${esc(fmtTime(l.ts))}</span>${who}${esc(l.text)}</div>`);
       });
     }
 

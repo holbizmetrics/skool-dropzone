@@ -24,7 +24,9 @@
   let rec = null;
   let running = false; // user intent: keep transcribing (drives auto-restart)
   let lang = "en-US";
-  const lines = []; // { ts, text }
+  const lines = []; // { ts, text, speaker }
+  let segStart = null; // when the current utterance began (first result)
+  let nowTimer = null; // refreshes the "Speaking now" line
   let startedAt = null;
   let visible = false; // box visibility survives panel DOM re-mounts
   // Liveness (live-test finding 2026-07-29): the recognizer died mid-meeting
@@ -57,7 +59,8 @@
         <button type="button" class="sdz-btn sdz-tx-download" disabled>⬇ Save .txt</button>
         <span class="sdz-tx-state" hidden></span>
       </div>
-      <div class="sdz-tx-note">Mic-based: speakers on = others audible too; headphones = you only. Audio goes to Google for recognition (not E2EE).</div>
+      <div class="sdz-tx-note">Mic-based: speakers on = others audible too; headphones = you only. Audio goes to Google for recognition (not E2EE). Names come from Skool's yellow speaker frame: approximate at speaker changes, "(speaker unclear)" when it can't tell.</div>
+      <div class="sdz-tx-now" hidden></div>
       <div class="sdz-tx-lines" role="log" aria-live="polite"></div>
       <div class="sdz-tx-interim"></div>
     `;
@@ -119,6 +122,7 @@
       stopRec();
       syncControls(ensureBox());
       broadcastStatus(false);
+      speakerStop();
     } else {
       if (!SR) {
         setInterim("Speech recognition not available in this browser (Chrome required).");
@@ -129,6 +133,7 @@
       startRec();
       syncControls(ensureBox());
       broadcastStatus(true);
+      speakerStart();
     }
   }
 
@@ -155,7 +160,11 @@
         const r = ev.results[i];
         const text = (r[0] && r[0].transcript ? r[0].transcript : "").trim();
         if (!text) continue;
-        if (r.isFinal) addLine(text);
+        if (segStart === null) segStart = Date.now();
+        if (r.isFinal) {
+          addLine(text, segStart);
+          segStart = null;
+        }
         else interim += text + " ";
       }
       setInterim(interim.trim());
@@ -169,6 +178,7 @@
         setInterim("Microphone access denied — allow the mic for skool.com and press Start again.");
         syncControls(ensureBox());
         broadcastStatus(false); // the room saw ON; it must also see the stop
+        speakerStop();
       } else if (ev.error === "network") {
         setInterim("Speech service unreachable (network) — retrying…");
         setState("retrying");
@@ -247,8 +257,42 @@
     }
   }
 
-  function addLine(text) {
-    const line = { ts: Date.now(), text };
+  // Speaker stamping (U2 first slice): speaker.js samples Skool's yellow frame
+  // while we run; each final line asks who held it during that utterance.
+  function speakerStart() {
+    const S = window.SDZSpeaker;
+    if (!S) return;
+    S.start();
+    if (!nowTimer) nowTimer = setInterval(showNow, 500);
+  }
+
+  function speakerStop() {
+    const S = window.SDZSpeaker;
+    if (S) S.stop();
+    if (nowTimer) clearInterval(nowTimer);
+    nowTimer = null;
+    showNow();
+  }
+
+  function showNow() {
+    const box = ensureBox();
+    const el = box && box.querySelector(".sdz-tx-now");
+    if (!el) return;
+    const S = window.SDZSpeaker;
+    if (!running || !S) {
+      el.hidden = true;
+      return;
+    }
+    const names = S.current();
+    el.hidden = false;
+    el.textContent = names.length ? `Speaking now (yellow frame): ${names.join(", ")}` : "Speaking now: nobody has the yellow frame on screen";
+  }
+
+  function addLine(text, began) {
+    const t1 = Date.now();
+    const S = window.SDZSpeaker;
+    const who = S ? S.attribute(began || t1 - 3000, t1) : null;
+    const line = { ts: t1, text, speaker: who ? who.label : "" };
     lines.push(line);
     const box = ensureBox();
     if (box) {
@@ -267,10 +311,17 @@
     const time = document.createElement("span");
     time.className = "sdz-tx-time";
     time.textContent = t;
+    div.appendChild(time);
+    if (line.speaker) {
+      const who = document.createElement("span");
+      who.className = "sdz-tx-who";
+      if (line.speaker.charAt(0) === "(") who.classList.add("sdz-tx-unclear");
+      who.textContent = line.speaker;
+      div.appendChild(who);
+    }
     const body = document.createElement("span");
     body.className = "sdz-tx-text";
     body.textContent = line.text;
-    div.appendChild(time);
     div.appendChild(body);
     list.appendChild(div);
     list.scrollTop = list.scrollHeight;
@@ -318,7 +369,7 @@
       d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const header = `skool-dropzone transcript — started ${stamp(startedAt || new Date())} — ${lines.length} lines\n\n`;
     const body = lines
-      .map((l) => `[${new Date(l.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}] ${l.text}`)
+      .map((l) => `[${new Date(l.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}] ${l.speaker ? l.speaker + ": " : ""}${l.text}`)
       .join("\n");
     const blob = new Blob([header + body], { type: "text/plain" });
     const a = document.createElement("a");

@@ -158,7 +158,7 @@
     return rows.join("\r\n");
   }
 
-  const api = { read, describe, toText, toCSV, cleanName, findTiles, SEL };
+  const api = { read, describe, toText, toCSV, cleanName, findTiles, nameOf, SEL };
   if (typeof window !== "undefined") window.SDZRoster = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

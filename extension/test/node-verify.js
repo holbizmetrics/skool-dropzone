@@ -778,6 +778,42 @@ function bytesEqual(a, b) {
       mjs.indexOf("content/layout.js") > -1 && mjs.indexOf("content/layout.js") < mjs.indexOf("content/panel.js"));
   }
 
+  console.log("\nSpeaker names from Skool's yellow frame (speaker.js, ROADMAP U2 first slice):");
+  {
+    const Sp = require(path.join(__dirname, "..", "content", "speaker.js"));
+    check("speaker: Skool-style yellow/amber reads as the frame",
+      Sp.isFrameColor("rgb(250, 204, 21)") && Sp.isFrameColor("rgba(253, 224, 71, 1)") && Sp.isFrameColor("rgb(245 158 11)"));
+    check("speaker NEGATIVE: grey, white, red, green, black and transparent yellow are NOT the frame",
+      !Sp.isFrameColor("rgb(128, 128, 128)") && !Sp.isFrameColor("rgb(255, 255, 255)") && !Sp.isFrameColor("rgb(239, 68, 68)") &&
+      !Sp.isFrameColor("rgb(34, 197, 94)") && !Sp.isFrameColor("rgb(0, 0, 0)") && !Sp.isFrameColor("rgba(250, 204, 21, 0)") && !Sp.isFrameColor("none"));
+    check("speaker: a yellow ring inside a multi-colour box-shadow counts; 'none' does not",
+      Sp.shadowHasFrame("rgba(0, 0, 0, 0.2) 0px 1px 2px 0px, rgb(250, 204, 21) 0px 0px 0px 3px") && !Sp.shadowHasFrame("none") && !Sp.shadowHasFrame("rgba(0, 0, 0, 0.2) 0px 1px 2px 0px"));
+    const S = (t, ...names) => ({ t, names });
+    const one = Sp.attributeSamples([S(1000, "Mark"), S(1300, "Mark"), S(1600, "Mark"), S(1900)], 1000, 2000);
+    check("speaker: one person holding the frame gets the line", one.name === "Mark" && one.label === "Mark");
+    const split = Sp.attributeSamples([S(1000, "Mark"), S(1300, "Lutfiya"), S(1600, "Mark"), S(1900, "Lutfiya")], 1000, 2000);
+    check("speaker NEGATIVE: a 50/50 split is 'unclear' with both candidates, never a guessed name",
+      split.name === null && split.label.indexOf("(speaker unclear: ") === 0 && split.candidates.indexOf("Mark") > -1 && split.candidates.indexOf("Lutfiya") > -1);
+    const both = Sp.attributeSamples([S(1000, "Mark", "Lutfiya"), S(1300, "Mark", "Lutfiya")], 1000, 2000);
+    check("speaker NEGATIVE: two people framed at once is 'unclear'", both.name === null && both.candidates.length === 2);
+    const none = Sp.attributeSamples([S(1000), S(1300)], 1000, 2000);
+    check("speaker NEGATIVE: nobody framed is '(speaker unclear)', no name", none.name === null && none.label === "(speaker unclear)");
+    const stale = Sp.attributeSamples([S(1000, "Old"), S(9800, "Glen"), S(9900, "Glen")], 10000, 11000);
+    check("speaker: samples long before the utterance don't count; a short lead before it does", stale.name === "Glen" && stale.candidates.indexOf("Old") === -1);
+    const R3 = require(path.join(__dirname, "..", "content", "roster.js"));
+    const txS = fs.readFileSync(path.join(__dirname, "..", "content", "transcribe.js"), "utf8");
+    const mjs2 = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "manifest.json"), "utf8")).content_scripts[0].js;
+    check("speaker wired: roster exports nameOf; speaker.js loads after roster.js, before panel.js",
+      typeof R3.nameOf === "function" && mjs2.indexOf("content/speaker.js") > mjs2.indexOf("content/roster.js") && mjs2.indexOf("content/speaker.js") < mjs2.indexOf("content/panel.js"));
+    check("speaker wired: lines carry a speaker, sampling starts with Start and stops on both stop paths, .txt prints 'Name: text'",
+      txS.includes('speaker: who ? who.label : ""') && /broadcastStatus\(true\);\s*\n\s*speakerStart\(\)/.test(txS) &&
+      (txS.match(/speakerStop\(\);/g) || []).length >= 2 && txS.includes('l.speaker ? l.speaker + ": " : ""'));
+    check("speaker NEGATIVE: the transport still never carries transcript content or names (F2 stays true)",
+      !/send\(\{[^}]*(body|text|transcript|line|speaker)/.test(txS));
+    const html2 = globalThis.window.SDZArchive.buildArchiveHtml({ room: "r", messages: [], transcript: [{ ts: 1789000002000, text: "hi", speaker: "<img src=x>" }] });
+    check("speaker: archive shows the name, escaped", html2.includes("<b>&lt;img src=x&gt;:</b> hi") && !html2.includes("<img src=x>"));
+  }
+
   console.log(`\n=== ${pass} passed, ${fail} failed ===`);
   if (fail) {
     console.log("FAILURES:", fails.join("; "));

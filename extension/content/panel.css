@@ -656,6 +656,9 @@
   padding-top: 2px;
 }
 #skool-dropzone-panel .sdz-tx-text { color: #111827; }
+#skool-dropzone-panel .sdz-tx-who { font-weight: 600; color: #92400e; white-space: nowrap; }
+#skool-dropzone-panel .sdz-tx-who.sdz-tx-unclear { font-weight: 400; font-style: italic; color: #6b7280; }
+#skool-dropzone-panel .sdz-tx-now { font-size: 12px; color: #92400e; margin: 4px 0; }
 #skool-dropzone-panel .sdz-tx-interim {
   min-height: 16px;
   font-size: 13px;
