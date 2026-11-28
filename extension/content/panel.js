@@ -452,6 +452,10 @@
   const AUTO_HELLO_EVERY_MS = 20000;
   const skoolBus = { id: "", lastError: "" };
   let skoolRoster = []; // [{ uid, name }] from Skool's call data, via skool-bridge.js; names only
+  // speaker.js looks for these names' labels to find the yellow frame.
+  if (window.SDZSpeaker && window.SDZSpeaker.setNameSource) {
+    window.SDZSpeaker.setNameSource(() => skoolRoster.map((x) => x.name).filter(Boolean));
+  }
   let auto = null;
   let autoHelloTimer = null;
 

@@ -800,6 +800,32 @@ function bytesEqual(a, b) {
     check("speaker NEGATIVE: nobody framed is '(speaker unclear)', no name", none.name === null && none.label === "(speaker unclear)");
     const stale = Sp.attributeSamples([S(1000, "Old"), S(9800, "Glen"), S(9900, "Glen")], 10000, 11000);
     check("speaker: samples long before the utterance don't count; a short lead before it does", stale.name === "Glen" && stale.candidates.indexOf("Old") === -1);
+    // Fake DOM for the label walk: strip > [tileA > [overlayA, innerA > labelA], tileB > [innerB > labelB]]
+    const mk = (tag, style, kids) => {
+      const n = { tag, style: style || {}, children: kids || [], parentElement: null };
+      n.children.forEach((k) => (k.parentElement = n));
+      n.contains = (x) => { for (let c = x; c; c = c.parentElement) if (c === n) return true; return false; };
+      return n;
+    };
+    const YELLOW = { borderTopWidth: "3px", borderTopStyle: "solid", borderTopColor: "rgb(250, 204, 21)" };
+    const build = (overlayStyle, pseudoOnTile) => {
+      const labelA = mk("span"), labelB = mk("span");
+      const tileA = mk("div", {}, [mk("div", overlayStyle), mk("div", {}, [labelA])]);
+      if (pseudoOnTile) tileA.pseudo = { "::after": YELLOW };
+      const tileB = mk("div", {}, [mk("div", {}, [labelB])]);
+      const strip = mk("div", {}, [tileA, tileB]);
+      const cs = (el, ps) => (ps ? (el.pseudo && el.pseudo[ps]) || null : el.style);
+      return { labels: [{ name: "Mark", el: labelA }, { name: "Glen", el: labelB }], cs };
+    };
+    const w1 = build(YELLOW, false);
+    const r1 = Sp.framedNames(w1.labels, w1.cs);
+    check("speaker walk: a frame drawn as a sibling overlay inside the tile is found", r1.framed.length === 1 && r1.framed[0] === "Mark");
+    check("speaker walk NEGATIVE: the neighbour is NOT credited with Mark's frame (climb stops at the box holding two names)",
+      r1.framed.indexOf("Glen") === -1);
+    const w2 = build({}, true);
+    check("speaker walk: a frame drawn on ::after is found", Sp.framedNames(w2.labels, w2.cs).framed.join() === "Mark");
+    const w3 = build({ borderTopWidth: "3px", borderTopStyle: "solid", borderTopColor: "rgb(128, 128, 128)" }, false);
+    check("speaker walk NEGATIVE: a grey border is no frame -> nobody", Sp.framedNames(w3.labels, w3.cs).framed.length === 0);
     const R3 = require(path.join(__dirname, "..", "content", "roster.js"));
     const txS = fs.readFileSync(path.join(__dirname, "..", "content", "transcribe.js"), "utf8");
     const mjs2 = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "manifest.json"), "utf8")).content_scripts[0].js;

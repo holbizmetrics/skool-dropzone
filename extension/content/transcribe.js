@@ -285,7 +285,10 @@
     }
     const names = S.current();
     el.hidden = false;
-    el.textContent = names.length ? `Speaking now (yellow frame): ${names.join(", ")}` : "Speaking now: nobody has the yellow frame on screen";
+    const why = S.diagnose ? S.diagnose() : "";
+    el.textContent = names.length
+      ? `Speaking now (yellow frame): ${names.join(", ")}`
+      : `Speaking now: no yellow frame found${why ? " (" + why + ")" : ""}`;
   }
 
   function addLine(text, began) {

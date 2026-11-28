@@ -53,20 +53,48 @@
     return colors.some(isFrameColor);
   }
 
+  // Checks the element and its ::before / ::after layers (overlay frames are
+  // often drawn there). cs(el, pseudo) -> computed style or null.
   function elHasFrame(el, cs) {
-    const s = cs(el);
-    if (!s) return false;
-    if (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && isFrameColor(s.borderTopColor)) return true;
-    if (parseFloat(s.outlineWidth) > 0 && s.outlineStyle !== "none" && isFrameColor(s.outlineColor)) return true;
-    return shadowHasFrame(s.boxShadow);
+    for (const ps of [null, "::before", "::after"]) {
+      const s = cs(el, ps);
+      if (!s) continue;
+      if (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && isFrameColor(s.borderTopColor)) return true;
+      if (parseFloat(s.outlineWidth) > 0 && s.outlineStyle !== "none" && isFrameColor(s.outlineColor)) return true;
+      if (shadowHasFrame(s.boxShadow)) return true;
+    }
+    return false;
   }
 
-  function tileHasFrame(tile, cs) {
-    if (elHasFrame(tile, cs)) return true;
-    const all = tile.querySelectorAll("*");
-    const n = Math.min(all.length, MAX_DESC);
-    for (let i = 0; i < n; i++) if (elHasFrame(all[i], cs)) return true;
-    return false;
+  // Layout-independent (live 2026-11-28: the tile-grid route found nothing,
+  // in the grid AND in the screen-share strip). Start at each person's name
+  // label and climb. Each ancestor is checked, plus its direct children (a
+  // frame is often an absolutely positioned sibling overlay). Climbing STOPS
+  // before an ancestor that holds a second name label: past that point we
+  // would be reading a neighbour's frame.
+  // labels: [{ name, el }]. Returns { framed:[names], checked: n }.
+  function framedNames(labels, cs, maxUp) {
+    const out = [];
+    const up = maxUp || 8;
+    for (const { name, el } of labels) {
+      let node = el;
+      let hit = false;
+      for (let i = 0; i < up && node && !hit; i++) {
+        const others = labels.some((o) => o.el !== el && o.name !== name && node.contains(o.el));
+        if (others) break;
+        if (elHasFrame(node, cs)) hit = true;
+        else {
+          const kids = node.children || [];
+          for (let k = 0; k < kids.length && k < MAX_DESC; k++) {
+            if (kids[k].contains && kids[k].contains(el)) continue;
+            if (elHasFrame(kids[k], cs)) { hit = true; break; }
+          }
+        }
+        node = node.parentElement;
+      }
+      if (hit && out.indexOf(name) === -1) out.push(name);
+    }
+    return { framed: out, checked: labels.length };
   }
 
   // samples: [{ t, names:[...] }]. Decide who spoke in [t0, t1].
@@ -95,25 +123,48 @@
   let timer = null;
   let now = [];
 
+  // Names to look for: Skool's call data (set by panel.js), else whatever the
+  // tile labels give. Labels = leaf elements whose whole text is that name,
+  // outside our own panel.
+  let nameSource = null; // () => [names]
+  let diag = "";
+
+  function findLabels(names) {
+    const want = new Set(names);
+    const labels = [];
+    const panelEl = document.getElementById("skool-dropzone-panel");
+    for (const el of document.querySelectorAll("span,div,p")) {
+      if (el.children.length) continue;
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (!want.has(t)) continue;
+      if (panelEl && panelEl.contains(el)) continue;
+      labels.push({ name: t, el });
+    }
+    return labels;
+  }
+
   function sampleOnce() {
-    const R = typeof window !== "undefined" && window.SDZRoster;
-    if (!R || !R.findTiles || !R.nameOf) return;
-    const cs = (el) => {
+    const cs = (el, ps) => {
       try {
-        return window.getComputedStyle(el);
+        return window.getComputedStyle(el, ps || null);
       } catch {
         return null;
       }
     };
-    const names = [];
-    for (const tile of R.findTiles(document)) {
-      if (!tileHasFrame(tile, cs)) continue;
-      const n = R.nameOf(tile);
-      if (n && names.indexOf(n) === -1) names.push(n);
+    let names = [];
+    try {
+      names = nameSource ? nameSource() : [];
+    } catch {
+      names = [];
     }
+    const R = window.SDZRoster;
+    if (!names.length && R && R.read) names = R.read(document).names;
+    const labels = findLabels(names);
+    const r = framedNames(labels, cs);
+    diag = `${names.length} names known, ${labels.length} labels on screen, ${r.framed.length} with a yellow frame`;
     const t = Date.now();
-    now = names;
-    samples.push({ t, names });
+    now = r.framed;
+    samples.push({ t, names: r.framed });
     while (samples.length && samples[0].t < t - KEEP_MS) samples.shift();
   }
 
@@ -133,10 +184,15 @@
     start,
     stop,
     current: () => now.slice(),
+    diagnose: () => diag,
+    setNameSource: (fn) => {
+      nameSource = typeof fn === "function" ? fn : null;
+    },
     attribute: (t0, t1) => attributeSamples(samples, t0, t1),
     isFrameColor,
     shadowHasFrame,
     attributeSamples,
+    framedNames,
   };
   if (typeof window !== "undefined") window.SDZSpeaker = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
