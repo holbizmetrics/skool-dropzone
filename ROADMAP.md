@@ -470,3 +470,21 @@ resizable for free, which is the real fix path for U1's clipping rather than a o
 anything that assumes "the panel is on the right" (offsets, hit-testing, the U7 capture rect) must
 read the dock side from one source of truth rather than hard-coding it — otherwise docking left
 silently breaks capture alignment.
+
+## Open suggestions from the stakeholder review of the named transcript (U2)
+
+A Stakeholder Intelligence case reviewed the speaker-named transcript on 2026-11-28 at v0.8.10
+(`716e487`). Case record: `cases/skool-dropzone-speaker-names/REPORT.md` in the
+`stakeholder-intelligence` repository. Suggestions only; the operator decides. Checked 2026-11-29:
+this branch is still `716e487`, so neither change is in it.
+
+1. **The .txt header carries the limits.** One line: mic-only, audio goes to Google, names come
+   from the speaker frame and are approximate. Today the header has only the start time and line
+   count (`transcribe.js` `download`). The .txt is the file most likely to leave the meeting.
+2. **Say it in the call, not only in the panel.** People without the extension are never told. The
+   panel could offer a one-click copy of a short sentence to paste into Skool's own chat. The
+   wording is the operator's.
+3. **Keep the "(speaker unclear)" lines visible.** No change needed; do not hide them later.
+
+Not suggested: auto-posting into Skool's chat in the user's name.
+When one of these is adopted or declined, say so here with the date and commit.
