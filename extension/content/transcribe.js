@@ -399,7 +399,12 @@
     const stamp = (d) =>
       `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ` +
       d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const header = `skool-dropzone transcript — started ${stamp(startedAt || new Date())} — ${lines.length} lines\n\n`;
+    // The file travels without the panel, so its limits have to travel in it
+    // (stakeholder review 2026-11-28: a later reader could not tell).
+    const limits =
+      "How this was made: recorded from one participant's microphone. Speech that microphone did not pick up is missing.\n" +
+      'Names come from Skool\'s speaker highlight and are approximate, especially where speakers change. "(speaker unclear)" marks lines where it could not tell.\n';
+    const header = `skool-dropzone transcript — started ${stamp(startedAt || new Date())} — ${lines.length} lines\n${limits}\n`;
     const body = lines
       .map((l) => `[${new Date(l.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}] ${l.speaker ? l.speaker + ": " : ""}${l.text}`)
       .join("\n");

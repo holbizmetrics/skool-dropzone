@@ -588,6 +588,44 @@ function bytesEqual(a, b) {
     check("a recognized result resets the count (no give-up on scattered errors)", !/Transcript stopped/.test(shown.interim));
   }
 
+  console.log("\nNotice colours (live 2026-11-20: 'A member connected' rendered red italic, like an error):");
+  {
+    const panelSrc = fs.readFileSync(path.join(__dirname, "..", "content", "panel.js"), "utf8");
+    const panelCss = fs.readFileSync(path.join(__dirname, "..", "content", "panel.css"), "utf8");
+    const rule = (selector) => {
+      const at = panelCss.indexOf(selector + " {");
+      return at < 0 ? "" : panelCss.slice(at, panelCss.indexOf("}", at));
+    };
+    const neutralRule = rule("#skool-dropzone-panel .sdz-msg-system");
+    const warnRule = rule("#skool-dropzone-panel .sdz-msg-system.sdz-msg-warn");
+    check("plain notices are not red", neutralRule.length > 0 && !/#991b1b/.test(neutralRule));
+    check("problem notices are red", /color:\s*#991b1b/.test(warnRule));
+    check("warn flag reaches the element class", /msg\.warn \? " sdz-msg-warn" : ""/.test(panelSrc));
+    check("'A member connected' is a plain notice", /kind: "system", body: `A member connected/.test(panelSrc));
+    check("'A member left' is a plain notice", /kind: "system", body: `A member left/.test(panelSrc));
+    check("undecryptable message is a problem notice", /kind: "system", warn: true, body: "A message arrived that couldn't be decrypted/.test(panelSrc));
+    check("too-large file is a problem notice", /kind: "system", warn: true, body: `"\$\{item\.name\}" is too large/.test(panelSrc));
+  }
+
+  console.log("\nWhiteboard selected colour (U6 — the mark must be visible on every swatch, white included):");
+  {
+    const wbSrc = fs.readFileSync(path.join(__dirname, "..", "content", "whiteboard.js"), "utf8");
+    const wbCss = fs.readFileSync(path.join(__dirname, "..", "content", "whiteboard.css"), "utf8");
+    const at = wbCss.indexOf(".sdz-wb-swatch.sdz-wb-active {");
+    const activeRule = at < 0 ? "" : wbCss.slice(at, wbCss.indexOf("}", at));
+    check("board marks the starting colour when it opens", /wireDraw\(\);\s*\n\s*markActive\(tb\);/.test(wbSrc));
+    check("selected swatch has a ring that is not white-only", /box-shadow:[^;]*#60a5fa/.test(activeRule));
+  }
+
+  console.log("\nTranscript file states its limits (stakeholder review 2026-11-28):");
+  {
+    const txSrc = fs.readFileSync(path.join(__dirname, "..", "content", "transcribe.js"), "utf8");
+    const downloadBody = txSrc.slice(txSrc.indexOf("function download()"), txSrc.indexOf("window.SDZTranscribe ="));
+    check("saved .txt says it is one microphone", /one participant's microphone/.test(downloadBody));
+    check("saved .txt says names are approximate", /Names come from Skool\\'s speaker highlight and are approximate/.test(downloadBody));
+    check("the limits are part of the file header", /const header = `[^`]*\$\{limits\}/.test(downloadBody));
+  }
+
   console.log("\nMeeting archive (buildArchiveHtml — pure builder; download click is browser-test-owed):");
   {
     const aSrc = fs.readFileSync(path.join(__dirname, "..", "content", "archive.js"), "utf8");

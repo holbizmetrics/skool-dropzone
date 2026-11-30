@@ -331,11 +331,11 @@
       const input = panel.querySelector(".sdz-rooms-newname");
       const name = (input.value || "").trim().toLowerCase();
       if (!BREAKOUT_NAME_RE.test(name)) {
-        addMessage({ kind: "system", body: "Breakout names: letters/digits/dashes, max 24 chars." });
+        addMessage({ kind: "system", warn: true, body: "Breakout names: letters/digits/dashes, max 24 chars." });
         return;
       }
       if (breakoutNames.size >= MAX_BREAKOUTS && !breakoutNames.has(name)) {
-        addMessage({ kind: "system", body: "Breakout limit reached (20)." });
+        addMessage({ kind: "system", warn: true, body: "Breakout limit reached (20)." });
         return;
       }
       input.value = "";
@@ -367,7 +367,7 @@
 
   async function switchToRoom(target) {
     if (!connected || !window.SDZTransport || !window.SDZTransport.switchRoom) {
-      addMessage({ kind: "system", body: "Join the room first — breakouts split an existing connection." });
+      addMessage({ kind: "system", warn: true, body: "Join the room first — breakouts split an existing connection." });
       return;
     }
     if (target === currentBreakout) return;
@@ -707,7 +707,7 @@
     if (window.SDZEngage && window.SDZEngage.handleMessage(obj, fromPeer)) return;
     switch (obj.kind) {
       case "undecryptable":
-        addMessage({ kind: "system", body: "A message arrived that couldn't be decrypted — passphrase mismatch?" });
+        addMessage({ kind: "system", warn: true, body: "A message arrived that couldn't be decrypted — passphrase mismatch?" });
         break;
       case "text":
         addMessage({ kind: "text", body: obj.body, mine: false, peer: fromPeer });
@@ -944,7 +944,7 @@
     const item = staged.get(id);
     if (!item) return;
     if (item.size > MAX_FILE) {
-      addMessage({ kind: "system", body: `"${item.name}" is too large to share (max ${formatBytes(MAX_FILE)}).` });
+      addMessage({ kind: "system", warn: true, body: `"${item.name}" is too large to share (max ${formatBytes(MAX_FILE)}).` });
       return;
     }
     if (connected && window.SDZTransport) {
@@ -1039,7 +1039,7 @@
     if (window.SDZPresent) {
       const res = window.SDZPresent.presentFile(item.file, window.SDZTransport);
       Promise.resolve(res).then((r) => {
-        if (r && r.ok === false) addMessage({ kind: "system", body: r.reason });
+        if (r && r.ok === false) addMessage({ kind: "system", warn: true, body: r.reason });
       });
     }
   }
@@ -1086,7 +1086,7 @@
       }
       const res = window.SDZPresent.presentSlides(slides, window.SDZTransport);
       if (res && res.ok === false) {
-        addMessage({ kind: "system", body: res.reason });
+        addMessage({ kind: "system", warn: true, body: res.reason });
         return;
       }
       titleIn.value = "";
@@ -1139,7 +1139,7 @@
         const opts = (optsIn.value || "").split("\n").map((l) => l.trim()).filter(Boolean);
         const frame = E.createPoll(qIn.value, opts);
         if (!frame) {
-          addMessage({ kind: "system", body: "Poll needs a question and 2–6 options." });
+          addMessage({ kind: "system", warn: true, body: "Poll needs a question and 2–6 options." });
           return;
         }
         if (connected && window.SDZTransport) window.SDZTransport.send(frame);
@@ -1249,7 +1249,7 @@
     const r = window.SDZRoster.read(document, skoolRoster);
     const status = window.SDZRoster.describe(r);
     if (!r.names.length) {
-      addMessage({ kind: "system", body: "👥 " + status });
+      addMessage({ kind: "system", warn: true, body: "👥 " + status });
       return;
     }
     const text = window.SDZRoster.toText(r.names);
@@ -1264,7 +1264,7 @@
       try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
       ta.remove();
       if (ok) done();
-      else addMessage({ kind: "system", body: "👥 Clipboard blocked by the browser. " + status + ": " + r.names.join(", ") });
+      else addMessage({ kind: "system", warn: true, body: "👥 Clipboard blocked by the browser. " + status + ": " + r.names.join(", ") });
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, fallback);
@@ -1317,7 +1317,7 @@
     const list = document.querySelector(`#${PANEL_ID} .sdz-messages`);
     if (!list) return;
     const li = document.createElement("li");
-    li.className = `sdz-msg sdz-msg-${msg.kind}` + (msg.mine ? " sdz-msg-mine" : "");
+    li.className = `sdz-msg sdz-msg-${msg.kind}` + (msg.mine ? " sdz-msg-mine" : "") + (msg.warn ? " sdz-msg-warn" : "");
     if (msg.domId) li.id = msg.domId;
     const time = new Date(msg.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     if (msg.kind === "file" || msg.kind === "file-progress") {

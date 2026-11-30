@@ -377,10 +377,14 @@
 #skool-dropzone-panel .sdz-msg-system {
   align-self: center;
   background: transparent;
-  color: #991b1b;
+  color: #4b5563; /* neutral: "A member connected" is news, not an error */
   font-size: 12px;
   font-style: italic;
   max-width: 100%;
+}
+/* Only notices that report a problem are red (msg.warn in panel.js). */
+#skool-dropzone-panel .sdz-msg-system.sdz-msg-warn {
+  color: #991b1b;
 }
 #skool-dropzone-panel .sdz-msg-row {
   display: flex;

@@ -36,9 +36,13 @@
   cursor: pointer;
   padding: 0;
 }
+/* U6: the selected colour was marked only by a thin white border, which is
+ * easy to miss and invisible on the white swatch. A dark gap plus a blue
+ * outer ring reads on every swatch, including white. */
 .sdz-wb-swatch.sdz-wb-active {
   border-color: #fff;
-  transform: scale(1.12);
+  transform: scale(1.25);
+  box-shadow: 0 0 0 2px #111827, 0 0 0 4px #60a5fa;
 }
 .sdz-wb-btn {
   border: 1px solid #374151;
