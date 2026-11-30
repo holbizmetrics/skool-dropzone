@@ -36,6 +36,23 @@
   let lastEventAt = 0; // last sign of life from the recognizer
   let watchdog = null;
   const WATCHDOG_MS = 20000; // silence >20s with no recognizer event = stalled
+  // Live-test finding 2026-11-30 (Brave, real call): the recognizer answered
+  // every start with a "network" error and the panel said "retrying…" for the
+  // whole meeting. Retrying a service that never answers is a promise we can't
+  // keep, so after this many network errors in a row with no recognized text
+  // in between, stop and say why.
+  const NETWORK_ERROR_LIMIT = 3;
+  let networkErrorsInARow = 0;
+
+  function isBraveBrowser() {
+    return typeof navigator !== "undefined" && !!navigator.brave;
+  }
+
+  function giveUpMessage() {
+    return isBraveBrowser()
+      ? "Transcript stopped: Brave does not connect to the speech service this needs. Open the call in Chrome or Edge to transcribe."
+      : "Transcript stopped: the speech service did not answer " + NETWORK_ERROR_LIMIT + " times in a row. Check your connection (or try Chrome or Edge) and press Start again.";
+  }
 
   function panel() {
     return document.getElementById(PANEL_ID);
@@ -129,6 +146,7 @@
         return;
       }
       running = true;
+      networkErrorsInARow = 0;
       if (!startedAt) startedAt = new Date();
       startRec();
       syncControls(ensureBox());
@@ -155,6 +173,7 @@
 
     rec.onresult = (ev) => {
       lastEventAt = Date.now();
+      networkErrorsInARow = 0; // the service answered
       let interim = "";
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const r = ev.results[i];
@@ -180,6 +199,16 @@
         broadcastStatus(false); // the room saw ON; it must also see the stop
         speakerStop();
       } else if (ev.error === "network") {
+        networkErrorsInARow += 1;
+        if (networkErrorsInARow >= NETWORK_ERROR_LIMIT) {
+          running = false;
+          stopRec(); // clears the interim line, so the reason is set after it
+          setInterim(giveUpMessage());
+          syncControls(ensureBox());
+          broadcastStatus(false); // the room saw ON; it must also see the stop
+          speakerStop();
+          return;
+        }
         setInterim("Speech service unreachable (network) — retrying…");
         setState("retrying");
       }

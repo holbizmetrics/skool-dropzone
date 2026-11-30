@@ -516,6 +516,78 @@ function bytesEqual(a, b) {
     check("recognizer events feed lastEventAt", /rec\.onresult = \(ev\) => \{\s*\n\s*lastEventAt = Date\.now\(\)/.test(txSrc));
   }
 
+  console.log("\nUnreachable speech service (live-test 2026-11-30 — Brave answered every start with 'network', panel retried all meeting):");
+  {
+    const txSrc = fs.readFileSync(path.join(__dirname, "..", "content", "transcribe.js"), "utf8");
+    // Run the real onerror handler against a fake recognizer, not just regex the source.
+    const made = [];
+    const shown = { interim: "", sent: [] };
+    function FakeRecognizer() {
+      made.push(this);
+      this.start = () => {};
+      this.stop = () => {};
+    }
+    const fakeElement = () => ({
+      hidden: false, dataset: {}, classList: { toggle() {}, add() {} }, style: {},
+      addEventListener(type, fn) { this["on_" + type] = fn; },
+      appendChild() {}, querySelector() { return null; },
+      set textContent(v) { this._text = v; }, get textContent() { return this._text || ""; },
+    });
+    const parts = {};
+    const box = fakeElement();
+    box.querySelector = (sel) => {
+      if (!parts[sel]) parts[sel] = fakeElement();
+      if (sel === ".sdz-tx-interim") {
+        Object.defineProperty(parts[sel], "textContent", { set(v) { shown.interim = v; }, get() { return shown.interim; }, configurable: true });
+      }
+      return parts[sel];
+    };
+    const panelEl = fakeElement();
+    // The script builds its own box on first use (that is where it wires the
+    // Start button), so the panel only "contains" the box once it was created.
+    let boxCreated = false;
+    panelEl.querySelector = (sel) => (sel === ".sdz-transcript" && boxCreated ? box : null);
+    function runTranscribe(navigatorObj) {
+      boxCreated = false;
+      Object.keys(parts).forEach((sel) => delete parts[sel]);
+      made.length = 0;
+      shown.interim = "";
+      shown.sent = [];
+      const win = {
+        SpeechRecognition: FakeRecognizer,
+        SDZTransport: { joined: true, send: (m) => shown.sent.push(m) },
+      };
+      const doc = { getElementById: () => panelEl, createElement: () => { boxCreated = true; return box; } };
+      new Function("window", "document", "navigator", "setInterval", "clearInterval", "setTimeout", txSrc)(
+        win, doc, navigatorObj, () => 1, () => {}, () => 1
+      );
+      win.SDZTranscribe.toggle();
+      return { start: () => box.querySelector(".sdz-tx-start").on_click() };
+    }
+
+    const brave = runTranscribe({ brave: {} });
+    brave.start();
+    made[made.length - 1].onerror({ error: "network" });
+    made[made.length - 1].onerror({ error: "network" });
+    check("two network errors still say retrying (no early give-up)", /retrying/.test(shown.interim));
+    made[made.length - 1].onerror({ error: "network" });
+    check("third network error in a row stops and names Brave", /Transcript stopped/.test(shown.interim) && /Brave/.test(shown.interim) && /Chrome or Edge/.test(shown.interim));
+    check("giving up tells the room transcription is off", shown.sent.length > 0 && shown.sent[shown.sent.length - 1].on === false);
+
+    const other = runTranscribe({});
+    other.start();
+    for (let i = 0; i < 3; i++) made[made.length - 1].onerror({ error: "network" });
+    check("outside Brave the stop message does not blame Brave", /Transcript stopped/.test(shown.interim) && !/Brave does not/.test(shown.interim));
+
+    const recovering = runTranscribe({ brave: {} });
+    recovering.start();
+    made[made.length - 1].onerror({ error: "network" });
+    made[made.length - 1].onerror({ error: "network" });
+    made[made.length - 1].onresult({ resultIndex: 0, results: [] });
+    made[made.length - 1].onerror({ error: "network" });
+    check("a recognized result resets the count (no give-up on scattered errors)", !/Transcript stopped/.test(shown.interim));
+  }
+
   console.log("\nMeeting archive (buildArchiveHtml — pure builder; download click is browser-test-owed):");
   {
     const aSrc = fs.readFileSync(path.join(__dirname, "..", "content", "archive.js"), "utf8");
