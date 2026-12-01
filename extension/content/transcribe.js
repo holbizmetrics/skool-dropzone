@@ -403,6 +403,7 @@
     // (stakeholder review 2026-11-28: a later reader could not tell).
     const limits =
       "How this was made: recorded from one participant's microphone. Speech that microphone did not pick up is missing.\n" +
+      "The audio was sent to Google's speech service to be turned into text.\n" +
       'Names come from Skool\'s speaker highlight and are approximate, especially where speakers change. "(speaker unclear)" marks lines where it could not tell.\n';
     const header = `skool-dropzone transcript — started ${stamp(startedAt || new Date())} — ${lines.length} lines\n${limits}\n`;
     const body = lines

@@ -623,6 +623,7 @@ function bytesEqual(a, b) {
     const downloadBody = txSrc.slice(txSrc.indexOf("function download()"), txSrc.indexOf("window.SDZTranscribe ="));
     check("saved .txt says it is one microphone", /one participant's microphone/.test(downloadBody));
     check("saved .txt says names are approximate", /Names come from Skool\\'s speaker highlight and are approximate/.test(downloadBody));
+    check("saved .txt says the audio went to Google", /sent to Google's speech service/.test(downloadBody));
     check("the limits are part of the file header", /const header = `[^`]*\$\{limits\}/.test(downloadBody));
   }
 

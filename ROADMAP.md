@@ -338,6 +338,12 @@ concludes they must pick a colour before drawing. Fix: call `markActive(tb)` onc
 toolbar construction so the initial state (`color = "#ef4444"`, default width, eraser off) is
 reflected in the UI it already holds internally.
 
+*CORRECTION 2026-12-01 (the paragraph above is wrong; kept so the record shows what was believed):*
+`open()` has called `markActive(tb)` right after `wireDraw()` since the first whiteboard commit
+(`49a2029`, 2026-05-20, by `git blame` on that line), so the starting colour WAS marked on open.
+What was weak is the mark itself: a 2px white border, invisible on the white swatch. v0.8.12
+(`ae8e09f`) gives the selected swatch a ring that shows on every colour. Not yet seen in a browser.
+
 *REPORTED, NOT YET EXPLAINED:* the operator states drawing did **nothing at all** until a swatch
 was clicked. The internal state says it should have drawn red immediately, so the missing highlight
 does NOT account for this — there is a second cause. Do not close U6 on the one-liner alone.
@@ -488,3 +494,22 @@ this branch is still `716e487`, so neither change is in it.
 
 Not suggested: auto-posting into Skool's chat in the user's name.
 When one of these is adopted or declined, say so here with the date and commit.
+
+**Suggestion 1 ADOPTED 2026-11-30 (operator: "agreed to 4").** v0.8.12 (`ae8e09f`) added the
+one-microphone and approximate-names lines; it left out "audio goes to Google", which v0.8.13 adds.
+The saved file has not been opened from a real call yet. Suggestions 2 and 3: no decision.
+
+## Live call 2026-11-30 (Brave): what was seen
+
+- **Speaker name from the yellow frame: SEEN WORKING** at v0.8.10. The panel read "Speaking now
+  (yellow frame): Alexandra Spalato" while her tile carried the frame (operator confirmed she was
+  speaking). One speaker, grid layout. Names on transcript LINES are still unseen.
+- **Transcript produced no text in Brave.** Every recognizer start returned a "network" error. Brave
+  issue reports say Brave does not offer Google's speech service that Chromium's recognition uses
+  (github.com/brave/brave-browser issues 3618 and 2802, read as a search summary on 2026-12-01, the
+  pages themselves not opened). Not tested: whether switching Brave Shields off changes it.
+- **v0.8.11 (`9bdcdcc`) seen live in Brave:** after three network errors the transcript stops and
+  shows the Brave message. Side effect: the "Speaking now" line stops with it, although it works in
+  Brave. Whether to keep it running there is the operator's open call.
+- **Owed:** a call joined from Chrome from the start (transcript lines with names, the saved .txt
+  header, grey notices, the whiteboard colour ring, drawing before clicking a colour).
