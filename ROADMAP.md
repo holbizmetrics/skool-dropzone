@@ -502,8 +502,8 @@ The saved file has not been opened from a real call yet. Suggestions 2 and 3: no
 ## Live call 2026-11-30 (Brave): what was seen
 
 - **Speaker name from the yellow frame: SEEN WORKING** at v0.8.10. The panel read "Speaking now
-  (yellow frame): Alexandra Spalato" while her tile carried the frame (operator confirmed she was
-  speaking). One speaker, grid layout. Names on transcript LINES are still unseen.
+  (yellow frame): <the participant's name>" while that participant's tile carried the frame (operator
+  confirmed that person was speaking). One speaker, grid layout. Names on transcript LINES are still unseen.
 - **Transcript produced no text in Brave.** Every recognizer start returned a "network" error. Brave
   issue reports say Brave does not offer Google's speech service that Chromium's recognition uses
   (github.com/brave/brave-browser issues 3618 and 2802, read as a search summary on 2026-12-01, the
