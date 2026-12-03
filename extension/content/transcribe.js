@@ -43,6 +43,33 @@
   // in between, stop and say why.
   const NETWORK_ERROR_LIMIT = 3;
   let networkErrorsInARow = 0;
+  // Live-test finding 2026-12-02 (Chrome, 12-person call, Skool had muted the
+  // operator "because the call is large"): the badge flipped listening ->
+  // restarting once a second for the whole call and no word was recognized,
+  // while the same build worked alone in a room. Chrome's reason for ending
+  // each session was thrown away, so the cause could not be read. Now every
+  // end keeps its reason, the badge shows it with a restart count, and a
+  // session that dies young makes the next wait longer instead of hammering.
+  let restarts = 0; // automatic restarts since the user pressed Start
+  let lastReason = ""; // Chrome's error code for the session that just ended
+  let shownReason = ""; // what the badge says while restarting
+  let sessionStartedAt = 0; // onstart time of the current session (0 = never started)
+  const RETRY_MIN_MS = 250;
+  const RETRY_MAX_MS = 8000;
+  const SHORT_SESSION_MS = 2000; // a session shorter than this counts as dying young
+  let retryDelay = RETRY_MIN_MS;
+  const REASON_WORDS = {
+    "audio-capture": "microphone unavailable",
+    "no-speech": "heard nothing",
+    aborted: "cut off",
+    network: "no connection to the speech service",
+    "language-not-supported": "language not supported",
+    "bad-grammar": "recognizer setup error",
+  };
+  function describeReason(code) {
+    if (!code) return "ended by Chrome, no reason given";
+    return REASON_WORDS[code] ? `${REASON_WORDS[code]} (${code})` : code;
+  }
 
   function isBraveBrowser() {
     return typeof navigator !== "undefined" && !!navigator.brave;
@@ -147,6 +174,9 @@
       }
       running = true;
       networkErrorsInARow = 0;
+      restarts = 0;
+      retryDelay = RETRY_MIN_MS;
+      shownReason = "";
       if (!startedAt) startedAt = new Date();
       startRec();
       syncControls(ensureBox());
@@ -162,9 +192,12 @@
     rec.interimResults = true;
     rec.lang = lang;
     lastEventAt = Date.now();
+    lastReason = "";
+    sessionStartedAt = 0;
 
     rec.onstart = () => {
       lastEventAt = Date.now();
+      sessionStartedAt = lastEventAt;
       setState("live");
     };
     rec.onaudiostart = () => {
@@ -174,6 +207,7 @@
     rec.onresult = (ev) => {
       lastEventAt = Date.now();
       networkErrorsInARow = 0; // the service answered
+      retryDelay = RETRY_MIN_MS; // it hears words, so quick restarts are fine again
       let interim = "";
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const r = ev.results[i];
@@ -191,6 +225,7 @@
 
     rec.onerror = (ev) => {
       lastEventAt = Date.now();
+      lastReason = ev.error || "";
       // 'no-speech' / 'aborted' are routine — onend's auto-restart handles them.
       if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
         running = false;
@@ -218,29 +253,44 @@
     // limits). While the user wants it running, restart — that's what makes
     // "continuous" actually continuous.
     rec.onend = () => {
-      lastEventAt = Date.now();
-      if (running) {
-        setState("retrying");
-        setTimeout(() => {
-          if (running) startRec();
-        }, 250);
-      }
+      const endedAt = Date.now();
+      lastEventAt = endedAt;
+      if (running) scheduleRestart(lastReason, sessionStartedAt ? endedAt - sessionStartedAt : 0);
     };
 
     try {
       rec.start();
-    } catch {
+    } catch (err) {
       // Live-test finding 2026-07-29: a failed start() used to be swallowed
       // with "next onend retries" — but a recognizer that never started never
       // fires onend, so the chain died silently while the UI said recording.
       // Schedule the retry ourselves; the watchdog is the backstop.
-      setState("retrying");
-      setTimeout(() => {
-        if (running) startRec();
-      }, 1000);
+      scheduleRestart("start failed: " + ((err && err.name) || "unknown"), 0);
     }
 
     armWatchdog();
+  }
+
+  // One place decides how long to wait before the next session and what the
+  // badge says meanwhile. `lived` = ms from onstart to onend (0 = it never
+  // started). A young death doubles the wait (up to RETRY_MAX_MS); a session
+  // that lived normally resets it.
+  function scheduleRestart(reasonCode, lived) {
+    restarts += 1;
+    retryDelay = lived >= SHORT_SESSION_MS ? RETRY_MIN_MS : Math.min(retryDelay * 2, RETRY_MAX_MS);
+    shownReason = describeReason(reasonCode);
+    try {
+      console.info(
+        `[skool-dropzone] transcript session ended after ${lived} ms: ${shownReason}. ` +
+          `Restart #${restarts}, next try in ${retryDelay} ms.`
+      );
+    } catch {
+      /* logging is best-effort */
+    }
+    setState("retrying");
+    setTimeout(() => {
+      if (running) startRec();
+    }, retryDelay);
   }
 
   // Backstop for every silent-death mode we can't enumerate: if the user wants
@@ -382,7 +432,12 @@
     }
     el.hidden = false;
     el.dataset.state = state;
-    el.textContent = state === "live" ? "● listening" : "↻ restarting…";
+    const count = restarts ? ` · ${restarts} restart${restarts === 1 ? "" : "s"}` : "";
+    el.textContent =
+      state === "live"
+        ? `● listening${count}`
+        : `↻ restarting: ${shownReason || "starting again"}${count}`;
+    el.title = shownReason ? `Last end: ${shownReason}` : "";
   }
 
   function syncControls(box) {

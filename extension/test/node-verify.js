@@ -507,7 +507,7 @@ function bytesEqual(a, b) {
   {
     const txSrc = fs.readFileSync(path.join(__dirname, "..", "content", "transcribe.js"), "utf8");
     // A failed start() must schedule its own retry — a never-started recognizer fires no onend.
-    check("failed start() schedules a retry (not onend-reliant)", /rec\.start\(\);\s*\n\s*\} catch \{[\s\S]{0,500}setTimeout\(\(\) => \{\s*\n\s*if \(running\) startRec\(\);/.test(txSrc));
+    check("failed start() schedules a retry (not onend-reliant)", /rec\.start\(\);\s*\n\s*\} catch \(err\) \{[\s\S]{0,500}scheduleRestart\("start failed: "/.test(txSrc) && /function scheduleRestart\([\s\S]{0,1200}setTimeout\(\(\) => \{\s*\n\s*if \(running\) startRec\(\);/.test(txSrc));
     // The watchdog is the backstop for every silent-death mode we can't enumerate.
     check("watchdog restarts a quiet recognizer", /function armWatchdog\(\)[\s\S]{0,600}Date\.now\(\) - lastEventAt > WATCHDOG_MS[\s\S]{0,200}startRec\(\)/.test(txSrc));
     check("watchdog disarmed on deliberate stop", /if \(!running\) \{\s*\n\s*disarmWatchdog\(\);/.test(txSrc));
@@ -524,7 +524,13 @@ function bytesEqual(a, b) {
     const shown = { interim: "", sent: [] };
     function FakeRecognizer() {
       made.push(this);
-      this.start = () => {};
+      this.start = () => {
+        if (FakeRecognizer.failStart) {
+          const err = new Error("already started");
+          err.name = "InvalidStateError";
+          throw err;
+        }
+      };
       this.stop = () => {};
     }
     const fakeElement = () => ({
@@ -547,6 +553,14 @@ function bytesEqual(a, b) {
     // Start button), so the panel only "contains" the box once it was created.
     let boxCreated = false;
     panelEl.querySelector = (sel) => (sel === ".sdz-transcript" && boxCreated ? box : null);
+    // Captured timers and a clock the test moves by hand, so "how long did the
+    // session live" and "how long until the next try" can be checked exactly.
+    const timeouts = [];
+    const clock = { now: 1000000 };
+    class FakeDate extends Date {
+      static now() { return clock.now; }
+    }
+    const badge = () => (parts[".sdz-tx-state"] ? parts[".sdz-tx-state"].textContent : "");
     function runTranscribe(navigatorObj) {
       boxCreated = false;
       Object.keys(parts).forEach((sel) => delete parts[sel]);
@@ -558,8 +572,10 @@ function bytesEqual(a, b) {
         SDZTransport: { joined: true, send: (m) => shown.sent.push(m) },
       };
       const doc = { getElementById: () => panelEl, createElement: () => { boxCreated = true; return box; } };
-      new Function("window", "document", "navigator", "setInterval", "clearInterval", "setTimeout", txSrc)(
-        win, doc, navigatorObj, () => 1, () => {}, () => 1
+      timeouts.length = 0;
+      clock.now = 1000000;
+      new Function("window", "document", "navigator", "setInterval", "clearInterval", "setTimeout", "Date", txSrc)(
+        win, doc, navigatorObj, () => 1, () => {}, (fn, ms) => { timeouts.push({ fn, ms }); return 1; }, FakeDate
       );
       win.SDZTranscribe.toggle();
       return { start: () => box.querySelector(".sdz-tx-start").on_click() };
@@ -586,6 +602,63 @@ function bytesEqual(a, b) {
     made[made.length - 1].onresult({ resultIndex: 0, results: [] });
     made[made.length - 1].onerror({ error: "network" });
     check("a recognized result resets the count (no give-up on scattered errors)", !/Transcript stopped/.test(shown.interim));
+
+    console.log("\nRestart loop shows its reason (live-test 2026-12-02 — badge flipped once a second all call, reason thrown away):");
+    const looping = runTranscribe({});
+    looping.start();
+    let session = made[made.length - 1];
+    session.onstart();
+    check("a fresh start shows plain listening, no count", badge() === "● listening");
+    clock.now += 700;
+    session.onerror({ error: "audio-capture" });
+    session.onend();
+    check("the badge names Chrome's reason for the end", /audio-capture/.test(badge()) && /microphone unavailable/.test(badge()));
+    check("the badge counts the restart", /1 restart(?!s)/.test(badge()));
+    check("a session that died young waits longer than 250 ms", timeouts[timeouts.length - 1].ms === 500);
+    timeouts[timeouts.length - 1].fn();
+    check("the retry starts a NEW recognizer", made[made.length - 1] !== session);
+    session = made[made.length - 1];
+    session.onstart();
+    check("listening keeps showing the count", /listening/.test(badge()) && /1 restart/.test(badge()));
+    clock.now += 700;
+    session.onend();
+    check("an end with no error code says so instead of inventing one", /no reason given/.test(badge()) && !/audio-capture/.test(badge()));
+    check("the wait keeps doubling while sessions die young", timeouts[timeouts.length - 1].ms === 1000);
+    for (let i = 0; i < 6; i++) {
+      timeouts[timeouts.length - 1].fn();
+      made[made.length - 1].onstart();
+      clock.now += 300;
+      made[made.length - 1].onend();
+    }
+    check("the wait is capped at 8 s", timeouts[timeouts.length - 1].ms === 8000);
+    timeouts[timeouts.length - 1].fn();
+    session = made[made.length - 1];
+    session.onstart();
+    clock.now += 30000;
+    session.onend();
+    check("a session that lived normally goes back to the quick 250 ms restart", timeouts[timeouts.length - 1].ms === 250);
+    timeouts[timeouts.length - 1].fn();
+    session = made[made.length - 1];
+    session.onstart();
+    clock.now += 300;
+    session.onend();
+    timeouts[timeouts.length - 1].fn();
+    made[made.length - 1].onresult({ resultIndex: 0, results: [] });
+    made[made.length - 1].onstart();
+    clock.now += 300;
+    made[made.length - 1].onend();
+    check("recognized speech resets the wait (next young death waits 500 ms, not more)", timeouts[timeouts.length - 1].ms === 500);
+    looping.start(); // Stop
+    looping.start(); // Start again
+    made[made.length - 1].onstart();
+    check("pressing Start again clears the count", badge() === "● listening");
+    const throwing = runTranscribe({});
+    made.length = 0;
+    FakeRecognizer.failStart = true;
+    throwing.start();
+    FakeRecognizer.failStart = false;
+    check("a start() that throws is named in the badge", /start failed: InvalidStateError/.test(badge()));
+    check("a start() that throws still schedules the next try", timeouts.length === 1 && timeouts[0].ms === 500);
   }
 
   console.log("\nNotice colours (live 2026-11-20: 'A member connected' rendered red italic, like an error):");

@@ -513,3 +513,60 @@ The saved file has not been opened from a real call yet. Suggestions 2 and 3: no
   Brave. Whether to keep it running there is the operator's open call.
 - **Owed:** a call joined from Chrome from the start (transcript lines with names, the saved .txt
   header, grey notices, the whiteboard colour ring, drawing before clicking a colour).
+
+## Live call 2026-12-02 (Chrome, 12 people): transcript restarts every second, hears nothing
+
+- **Seen** (operator's 6.4 s screen video, read at 4 frames per second, 26 frames): the badge showed
+  "restarting" at 0.75, 1.75, 2.75, 3.75, 4.75 and 5.75 s, "listening" in between. "Save .txt" stayed
+  grey in all 26 frames, so not one line was recognized. "Speaking now" named the framed speaker in
+  23 of 26 frames and said "no yellow frame found" in 3, one of them while the frame was visible.
+- **The operator's mic was muted for the whole call** (Skool had shown "Muted because the call is
+  large"). The same build worked when he spoke alone in a room. Cause of the one-second loop:
+  unknown. Whether the mute was Skool's button or the microphone itself: not yet answered.
+- **Later the same evening: not our code.** After the call, Chrome speech recognition also failed on the
+  operator's Instant-Presentation page and on Google's own demo page: each session ended after about a
+  second, one "Hello" came through in many tries. Mic ruled out (Windows and Chrome both show signal
+  from the RODE NT-USB, permission "allow on every visit"). The same page in **Edge worked**. Chrome
+  had updated itself to 158 at 2026-12-02 00:21 local (program-folder date). So: Chrome or Google's
+  speech service for Chrome; which of the two, unknown. Re-test in Chrome before reading the v0.8.14
+  badge as a skool-dropzone finding, and consider Edge for calls meanwhile.
+- **v0.8.14 (diagnostic):** the badge shows Chrome's reason for each end and a restart count, every
+  end is logged to the console with how long the session lived, and a session that dies within 2 s
+  doubles the wait before the next try (up to 8 s). Next test, after a call, alone in a room: start
+  the transcript, talk, then mute in Skool and read the badge.
+- **The bigger finding:** a mic-based transcript cannot hear the others when the operator is muted
+  or wears headphones. In a large call Skool mutes him by itself. So the transcript needs the call's
+  own audio. Two routes to try, operator's pick 2026-12-02: route 1 first.
+
+### Route 1 (try first): feed the call's audio into the recognizer from inside the extension
+
+Mix the others' voices with the operator's mic into one audio track and hand that track to the same
+Chrome recognizer (`recognition.start(audioTrack)`), so mute and headphones no longer matter.
+
+- **Chrome support:** `start(audioTrack)` is listed as supported in desktop Chrome from version 135
+  (caniuse, read 2026-12-02; the Chrome team's Intent to Ship, Dec 2024, names remote call audio as
+  a use). This desktop runs Chrome 158. Not supported in Chrome for Android or Firefox. Edge: listed
+  supported. Brave: the speech service itself is missing there, so no.
+- **Open: where the others' audio comes from.** Two candidates, neither tested:
+  (a) Skool's Agora client keeps one audio track per remote speaker (`remoteUsers[].audioTrack`,
+  see NOTES-skool-stack.md). Those live in the page's own world, so the mixing and the recognizer
+  would run in `skool-bridge.js`'s world, which depends on Skool's internals.
+  (b) Chrome's tab capture (`chrome.tabCapture`) gives the whole tab's sound, independent of Skool's
+  internals, but needs a new permission, a click on the extension icon to start, and the tab's
+  sound re-routed to the speakers (capturing a tab silences it otherwise).
+- **Still goes to Google**, now including the others' voices directly rather than through the room.
+  The panel's room notice ("transcription is on") matters more, and the note text must change.
+- **First step:** a small probe, after a call: take one remote track, call `start(track)` on it,
+  and see whether words come back. Only then build the mixing.
+
+### Route 2 (fallback): mix in Windows, no code
+
+A virtual audio device (VoiceMeeter or a virtual cable) mixes "what you hear" with the mic. Set that
+mix as Chrome's default microphone, keep the real mic selected inside Skool. Costs: a setup to keep
+right on each machine; every sound the PC plays goes to Google, not only the call; if Skool ever picks
+the mixed device and he unmutes, the room hears itself echoed. Personal workaround, not a product.
+
+### Later: transcribe locally
+
+Tab audio into a local speech model (the planned v2 named in `transcribe.js`): no Google, no mic.
+Bigger build; route 1 answers whether the audio source part works first.

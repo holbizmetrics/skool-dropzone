@@ -8,7 +8,7 @@ Skool community meetings often run without admins or owners present. Members on 
 
 ## What this is
 
-A Chrome extension, Skool-optimized, that injects a member-side meeting companion into the Skool meeting page. The meeting link is the access token — whoever has it gets the companion. No admin setup, no separate account.
+A Chrome extension, Skool-optimized, that injects a member-side meeting companion into the Skool meeting page. Everyone in the call who has the extension gets the companion. No admin setup, no separate account. To keep what you share private, agree on a room passphrase and type it in when you join. Without one, the relay can read what you share (see Security).
 
 In one place:
 
@@ -34,7 +34,7 @@ Scope = whoever has *this* meeting link, *right now*. Ephemeral by default.
 Files, chat, video shared during member-only meetings are private by intent — the whole point of this is that admins/owners aren't even on the call. So:
 
 - **Client-side encryption before transport.** Content encrypted in the extension before it leaves the browser. Whoever hosts the bytes (server or peer) cannot read them. SecuredChat (E2EE git-file-bus) is the precedent — same shape works here.
-- **Link as access + readability token.** The meeting link carries (or derives) the symmetric key. Without the link, ciphertext is useless. With the link, you're in.
+- **Room passphrase as the key.** The key is derived from a passphrase the room agrees on outside the call. Without the passphrase, the content is unreadable. If you join without a passphrase, the key comes from the meeting id alone, which the relay also knows, so the relay could read the content. The panel asks you to confirm before you join that way.
 - **No cross-meeting bleed.** Each meeting's key is scoped to that meeting. Knowing one link doesn't grant access to any other.
 - **Ephemeral default.** Content evaporates when the meeting ends, unless explicitly saved (and even then, encrypted at rest).
 - **No third-party read.** The host (whoever runs the media relay) sees only ciphertext + traffic metadata. No content access. No "trust us."
@@ -43,24 +43,24 @@ This is the standard the rest of the design has to clear, not a nice-to-have.
 
 ### Why this matters for Skool specifically
 
-Skool's own live meetings run on **[Stream.io](https://getstream.io/video/)** (a hosted commercial video infrastructure provider). Stream.io sees all video, audio, and signaling for every Skool meeting. The Skool meeting itself is *not* end-to-end encrypted — it has to pass through Stream's servers to work.
+Skool's own live meetings run on **[Agora](https://www.agora.io/)** (a hosted commercial video infrastructure provider; until about November 2026 it was Stream.io). Agora sees all video, audio, and signaling for every Skool meeting. The Skool meeting itself is *not* end-to-end encrypted: it has to pass through Agora's servers to work.
 
 So skool-dropzone's value proposition crystallizes:
 
-> Skool already trusts Stream.io with your video and audio.
+> Skool already trusts Agora with your video and audio.
 > skool-dropzone adds an E2EE side-channel for what you *share*
 > (files, chat, presentations, whiteboard) — content that neither
-> Skool, nor Stream.io, nor we can read.
+> Skool, nor Agora, nor we can read.
 
-For member-only meetings, where the whole point is "admins aren't here" — that's the right boundary. The video itself is a known compromise (Stream sees it). The artifacts shared during the meeting don't have to be.
+For member-only meetings, where the whole point is "admins aren't here" — that's the right boundary. The video itself is a known compromise (Agora sees it). The artifacts shared during the meeting don't have to be.
 
 **Honest status of these properties** (verified in [`SECURITY-AUDIT.md`](SECURITY-AUDIT.md)): cross-meeting isolation holds, and "no third-party read" holds **when you set a room passphrase**. Without one ("convenience mode") the key derives from the meeting id the relay already knows — so the UI now warns before you join without a passphrase. Live screen share (in development) rides DTLS-SRTP, **not** the passphrase layer — labelled as such, so it's offered without being dressed up as passphrase-E2EE.
 
 ## Status
 
-**Working extension, Phases 0–7 built (v0.7.0).** The spine is in place:
+**Working extension. The newest version is v0.8.14, on the `feat/hosted-relay` branch; the default branch `master` is still at v0.7.0.** What the branch adds since v0.7.0 (hosted relay, connecting through Skool's own call, reactions and polls, breakout rooms, meeting archive, live transcript with speaker names) and what was seen in real Skool calls in Brave and Chrome is recorded in [`ROADMAP.md`](ROADMAP.md) on that branch. The spine, as of v0.7.0:
 
-- **Phases 0–1** — MV3 extension loads on `skool.com/live/*`, auto-opens a docked panel when a Stream.io call starts.
+- **Phases 0–1** — MV3 extension loads on `skool.com/live/*`, auto-opens a docked panel when a call starts (Stream.io at the time; Agora since 2026-11).
 - **Phase 2–3** — E2EE WebRTC mesh (PBKDF2 → AES-GCM), localhost signaling relay, multi-peer presence.
 - **Phase 4** — chunked E2EE file transfer with backpressure.
 - **Phase 5** — instant presentation (file-as-deck): image/PDF/video take over everyone's screen; presenter controls sync.
