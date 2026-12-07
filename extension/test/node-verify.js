@@ -703,6 +703,16 @@ function bytesEqual(a, b) {
     delete globalThis.chrome;
   }
 
+  console.log("\nJoin room hint (live 2026-12-07: Join room clicked on two computers with one Skool account):");
+  {
+    const panelSrcHint = fs.readFileSync(path.join(__dirname, "..", "content", "panel.js"), "utf8");
+    const hint = (panelSrcHint.match(/<div class="sdz-join-hint">([\s\S]*?)<\/div>/) || [])[1] || "";
+    check("a hint sits right under the Join room button", /sdz-join"[^>]*>Join room<\/button>\s*<\/div>\s*<div class="sdz-join-hint">/.test(panelSrcHint));
+    check("the hint says automatic connecting needs different Skool accounts", /different Skool accounts/.test(hint));
+    check("the hint sends a same-account user to Connect by code", /Same account/.test(hint) && /Connect by code/.test(hint));
+    check("the code steps say not to click Join room", /same passphrase<\/strong> in the box above\. Do not click Join room\./.test(panelSrcHint));
+  }
+
   console.log("\nNotice colours (live 2026-11-20: 'A member connected' rendered red italic, like an error):");
   {
     const panelSrc = fs.readFileSync(path.join(__dirname, "..", "content", "panel.js"), "utf8");
