@@ -502,7 +502,7 @@ The saved file has not been opened from a real call yet. Suggestions 2 and 3: no
 **Suggestion 2 ADOPTED 2026-12-07 (operator: "ok #2").** v0.8.15: a "Tell the room" button in the
 transcript panel copies one sentence to the clipboard; the user pastes it into Skool's chat. Nothing
 is posted for them. If the clipboard is blocked, the sentence is shown to copy by hand. The
-sentence is Claude's draft (`CALL_NOTICE` in `transcribe.js`) until the operator gives his own words.
+sentence (`CALL_NOTICE` in `transcribe.js`) was drafted by Claude; the operator kept it 2026-12-07.
 Not yet clicked in a real call.
 v0.8.16 (operator 2026-12-07): the button can be clicked only while the transcript runs, and a
 tick box "Show 'Tell the room' button" (ticked by default, remembered between calls) switches it off.

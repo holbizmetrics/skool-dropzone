@@ -89,7 +89,7 @@
   // without the extension are never told about the transcript. One click puts
   // this sentence on the clipboard; the user pastes it into Skool's chat
   // themselves. Nothing is ever posted in their name.
-  // WORDING: Claude's draft, waiting for the operator's own words.
+  // WORDING: drafted by Claude, kept by the operator 2026-12-07.
   const CALL_NOTICE =
     "Heads up: I'm transcribing this call with a browser extension. It hears my microphone, " +
     "and the audio goes to Google's speech service. Tell me if you'd rather I turn it off.";
