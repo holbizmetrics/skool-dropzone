@@ -578,7 +578,7 @@ function bytesEqual(a, b) {
         win, doc, navigatorObj, () => 1, () => {}, (fn, ms) => { timeouts.push({ fn, ms }); return 1; }, FakeDate
       );
       win.SDZTranscribe.toggle();
-      return { start: () => box.querySelector(".sdz-tx-start").on_click() };
+      return { start: () => box.querySelector(".sdz-tx-start").on_click(), win };
     }
 
     const brave = runTranscribe({ brave: {} });
@@ -659,6 +659,23 @@ function bytesEqual(a, b) {
     FakeRecognizer.failStart = false;
     check("a start() that throws is named in the badge", /start failed: InvalidStateError/.test(badge()));
     check("a start() that throws still schedules the next try", timeouts.length === 1 && timeouts[0].ms === 500);
+
+    console.log("\nTell the room (stakeholder suggestion 2, adopted 2026-12-07: people without the extension were never told):");
+    const copied = [];
+    const clipboardOk = { clipboard: { writeText: (text) => { copied.push(text); return { then: (ok) => ok() }; } } };
+    const telling = runTranscribe(clipboardOk);
+    const tell = box.querySelector(".sdz-tx-tell");
+    check("the panel has a Tell-the-room button wired to a click", typeof tell.on_click === "function");
+    if (typeof tell.on_click === "function") tell.on_click();
+    const notice = telling.win.SDZTranscribe.callNotice || "";
+    check("one click puts the notice sentence on the clipboard", copied.length === 1 && copied[0] === notice && notice.length > 0);
+    check("the sentence says it is a transcript, from the microphone, sent to Google", /transcrib/i.test(notice) && /microphone/i.test(notice) && /Google/.test(notice));
+    check("the button confirms the copy and says where to paste", /Copied/.test(tell.textContent) && /Skool's chat/.test(tell.textContent));
+    check("nothing is sent to the room or posted for the user", shown.sent.length === 0);
+    const blocked = { clipboard: { writeText: () => ({ then: (ok, bad) => bad(new Error("denied")) }) } };
+    runTranscribe(blocked);
+    box.querySelector(".sdz-tx-tell").on_click();
+    check("a blocked clipboard shows the sentence to copy by hand", shown.interim.indexOf(notice) >= 0 && /Clipboard blocked/.test(shown.interim));
   }
 
   console.log("\nNotice colours (live 2026-11-20: 'A member connected' rendered red italic, like an error):");

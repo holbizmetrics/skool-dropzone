@@ -499,6 +499,12 @@ When one of these is adopted or declined, say so here with the date and commit.
 one-microphone and approximate-names lines; it left out "audio goes to Google", which v0.8.13 adds.
 The saved file has not been opened from a real call yet. Suggestions 2 and 3: no decision.
 
+**Suggestion 2 ADOPTED 2026-12-07 (operator: "ok #2").** v0.8.15: a "Tell the room" button in the
+transcript panel copies one sentence to the clipboard; the user pastes it into Skool's chat. Nothing
+is posted for them. If the clipboard is blocked, the sentence is shown to copy by hand. The
+sentence is Claude's draft (`CALL_NOTICE` in `transcribe.js`) until the operator gives his own words.
+Not yet clicked in a real call. Suggestion 3: still no decision.
+
 ## Live call 2026-11-30 (Brave): what was seen
 
 - **Speaker name from the yellow frame: SEEN WORKING** at v0.8.10. The panel read "Speaking now

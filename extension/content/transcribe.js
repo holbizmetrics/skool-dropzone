@@ -81,6 +81,15 @@
       : "Transcript stopped: the speech service did not answer " + NETWORK_ERROR_LIMIT + " times in a row. Check your connection (or try Chrome or Edge) and press Start again.";
   }
 
+  // Stakeholder review suggestion 2 (adopted 2026-12-07): people in the call
+  // without the extension are never told about the transcript. One click puts
+  // this sentence on the clipboard; the user pastes it into Skool's chat
+  // themselves. Nothing is ever posted in their name.
+  // WORDING: Claude's draft, waiting for the operator's own words.
+  const CALL_NOTICE =
+    "Heads up: I'm transcribing this call with a browser extension. It hears my microphone, " +
+    "and the audio goes to Google's speech service. Tell me if you'd rather I turn it off.";
+
   function panel() {
     return document.getElementById(PANEL_ID);
   }
@@ -101,6 +110,7 @@
           <option value="de-DE">Deutsch</option>
         </select>
         <button type="button" class="sdz-btn sdz-tx-download" disabled>⬇ Save .txt</button>
+        <button type="button" class="sdz-btn sdz-tx-tell" title="Copy a sentence that tells the room you are transcribing. Paste it into Skool's chat yourself; nothing is posted for you.">📋 Tell the room</button>
         <span class="sdz-tx-state" hidden></span>
       </div>
       <div class="sdz-tx-note">Mic-based: speakers on = others audible too; headphones = you only. Audio goes to Google for recognition (not E2EE). Names come from Skool's yellow speaker frame: approximate at speaker changes, "(speaker unclear)" when it can't tell.</div>
@@ -124,6 +134,7 @@
     });
     box.querySelector(".sdz-tx-lang").value = lang;
     box.querySelector(".sdz-tx-download").addEventListener("click", download);
+    box.querySelector(".sdz-tx-tell").addEventListener("click", copyNotice);
     lines.forEach((l) => renderLine(box, l));
     syncControls(box);
     return box;
@@ -449,6 +460,40 @@
     }
   }
 
+  // Clipboard only. If the browser blocks it, the sentence is shown so it can
+  // be copied by hand: the user is never left with nothing to paste.
+  function copyNotice() {
+    const box = ensureBox();
+    const btn = box && box.querySelector(".sdz-tx-tell");
+    const confirm = (label) => {
+      if (!btn) return;
+      btn.textContent = label;
+      setTimeout(() => { btn.textContent = "📋 Tell the room"; }, 4000);
+    };
+    const done = () => confirm("✓ Copied: paste it into Skool's chat");
+    const fallback = () => {
+      let ok = false;
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = CALL_NOTICE;
+        ta.style.cssText = "position:fixed;left:-9999px;top:0";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      } catch (e) {
+        ok = false;
+      }
+      if (ok) done();
+      else setInterim("Clipboard blocked by the browser. Copy this into Skool's chat: " + CALL_NOTICE);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(CALL_NOTICE).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
   function download() {
     if (!lines.length) return;
     const stamp = (d) =>
@@ -476,6 +521,7 @@
   window.SDZTranscribe = {
     toggle,
     remount,
+    callNotice: CALL_NOTICE,
     get lines() {
       return lines.slice(); // for the meeting archive
     },
