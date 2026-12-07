@@ -666,16 +666,41 @@ function bytesEqual(a, b) {
     const telling = runTranscribe(clipboardOk);
     const tell = box.querySelector(".sdz-tx-tell");
     check("the panel has a Tell-the-room button wired to a click", typeof tell.on_click === "function");
+    check("before Start the button is shown but cannot be clicked", tell.disabled === true && tell.hidden === false);
     if (typeof tell.on_click === "function") tell.on_click();
+    check("a click before Start copies nothing", copied.length === 0);
+    telling.start();
+    check("after Start the button can be clicked", tell.disabled === false);
+    tell.on_click();
     const notice = telling.win.SDZTranscribe.callNotice || "";
     check("one click puts the notice sentence on the clipboard", copied.length === 1 && copied[0] === notice && notice.length > 0);
     check("the sentence says it is a transcript, from the microphone, sent to Google", /transcrib/i.test(notice) && /microphone/i.test(notice) && /Google/.test(notice));
     check("the button confirms the copy and says where to paste", /Copied/.test(tell.textContent) && /Skool's chat/.test(tell.textContent));
-    check("nothing is sent to the room or posted for the user", shown.sent.length === 0);
+    check("the sentence itself is never sent; only the existing tx-status notice goes out", shown.sent.every((m) => m.kind === "tx-status" && JSON.stringify(m).indexOf(notice) < 0));
     const blocked = { clipboard: { writeText: () => ({ then: (ok, bad) => bad(new Error("denied")) }) } };
-    runTranscribe(blocked);
+    telling.start(); // Stop
+    check("after Stop the button cannot be clicked again", tell.disabled === true);
+    runTranscribe(blocked).start();
     box.querySelector(".sdz-tx-tell").on_click();
     check("a blocked clipboard shows the sentence to copy by hand", shown.interim.indexOf(notice) >= 0 && /Clipboard blocked/.test(shown.interim));
+
+    console.log("\nTell the room can be switched off (operator 2026-12-07: offered by default, a tick box turns it off, remembered):");
+    const stored = {};
+    globalThis.chrome = { storage: { sync: { set: (obj) => Object.assign(stored, obj), get: (key, cb) => cb({ [key]: stored[key] }) } } };
+    copied.length = 0;
+    const optional = runTranscribe(clipboardOk);
+    const showBox = box.querySelector(".sdz-tx-tell-show");
+    check("the tick box starts ticked and the button is shown", showBox.checked === true && box.querySelector(".sdz-tx-tell").hidden === false);
+    showBox.checked = false;
+    showBox.on_change({ target: showBox });
+    check("unticking hides the button", box.querySelector(".sdz-tx-tell").hidden === true);
+    check("unticking is remembered for the next call", stored.sdzShowTellRoom === false);
+    optional.start();
+    box.querySelector(".sdz-tx-tell").on_click();
+    check("a hidden button copies nothing even while transcribing", copied.length === 0);
+    runTranscribe(clipboardOk);
+    check("the next call starts with the button hidden (remembered choice)", box.querySelector(".sdz-tx-tell").hidden === true && box.querySelector(".sdz-tx-tell-show").checked === false);
+    delete globalThis.chrome;
   }
 
   console.log("\nNotice colours (live 2026-11-20: 'A member connected' rendered red italic, like an error):");

@@ -504,6 +504,8 @@ transcript panel copies one sentence to the clipboard; the user pastes it into S
 is posted for them. If the clipboard is blocked, the sentence is shown to copy by hand. The
 sentence is Claude's draft (`CALL_NOTICE` in `transcribe.js`) until the operator gives his own words.
 Not yet clicked in a real call.
+v0.8.16 (operator 2026-12-07): the button can be clicked only while the transcript runs, and a
+tick box "Show 'Tell the room' button" (ticked by default, remembered between calls) switches it off.
 
 **Suggestion 3 DECIDED 2026-12-07 (operator: "Keep them visible for now.").** "(speaker unclear)" lines stay
 visible. The operator said "for now": this is the current choice, not a permanent promise, and he may

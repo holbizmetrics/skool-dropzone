@@ -29,6 +29,10 @@
   let nowTimer = null; // refreshes the "Speaking now" line
   let startedAt = null;
   let visible = false; // box visibility survives panel DOM re-mounts
+  // Operator 2026-12-07: the "Tell the room" button is offered by default and
+  // can be switched off; the choice is remembered between calls.
+  let showTell = true;
+  const TELL_PREF_KEY = "sdzShowTellRoom";
   // Liveness (live-test finding 2026-07-29): the recognizer died mid-meeting
   // and the UI kept showing "recording". `running` is user INTENT — these
   // track what the recognizer is actually doing, and a watchdog restarts it
@@ -110,9 +114,10 @@
           <option value="de-DE">Deutsch</option>
         </select>
         <button type="button" class="sdz-btn sdz-tx-download" disabled>⬇ Save .txt</button>
-        <button type="button" class="sdz-btn sdz-tx-tell" title="Copy a sentence that tells the room you are transcribing. Paste it into Skool's chat yourself; nothing is posted for you.">📋 Tell the room</button>
+        <button type="button" class="sdz-btn sdz-tx-tell" disabled title="While the transcript runs: copy a sentence that tells the room you are transcribing. Paste it into Skool's chat yourself; nothing is posted for you.">📋 Tell the room</button>
         <span class="sdz-tx-state" hidden></span>
       </div>
+      <label class="sdz-tx-tell-opt"><input type="checkbox" class="sdz-tx-tell-show" checked /> Show "Tell the room" button</label>
       <div class="sdz-tx-note">Mic-based: speakers on = others audible too; headphones = you only. Audio goes to Google for recognition (not E2EE). Names come from Skool's yellow speaker frame: approximate at speaker changes, "(speaker unclear)" when it can't tell.</div>
       <div class="sdz-tx-now" hidden></div>
       <div class="sdz-tx-lines" role="log" aria-live="polite"></div>
@@ -135,6 +140,11 @@
     box.querySelector(".sdz-tx-lang").value = lang;
     box.querySelector(".sdz-tx-download").addEventListener("click", download);
     box.querySelector(".sdz-tx-tell").addEventListener("click", copyNotice);
+    box.querySelector(".sdz-tx-tell-show").addEventListener("change", (e) => {
+      showTell = !!e.target.checked;
+      saveTellPref();
+      syncControls(box);
+    });
     lines.forEach((l) => renderLine(box, l));
     syncControls(box);
     return box;
@@ -458,11 +468,20 @@
       btn.textContent = running ? "■ Stop" : "● Start";
       btn.classList.toggle("sdz-tx-live", running);
     }
+    // Operator 2026-12-07: the notice only makes sense while a transcript runs.
+    const tell = box.querySelector(".sdz-tx-tell");
+    if (tell) {
+      tell.disabled = !running;
+      tell.hidden = !showTell;
+    }
+    const tellShow = box.querySelector(".sdz-tx-tell-show");
+    if (tellShow) tellShow.checked = showTell;
   }
 
   // Clipboard only. If the browser blocks it, the sentence is shown so it can
   // be copied by hand: the user is never left with nothing to paste.
   function copyNotice() {
+    if (!running || !showTell) return;
     const box = ensureBox();
     const btn = box && box.querySelector(".sdz-tx-tell");
     const confirm = (label) => {
@@ -493,6 +512,45 @@
       fallback();
     }
   }
+
+  // Preference storage, same order as layout.js: sync, then local, then none.
+  // Without storage the default (shown) applies and nothing breaks.
+  function prefArea() {
+    try {
+      if (typeof chrome !== "undefined" && chrome.storage) return chrome.storage.sync || chrome.storage.local || null;
+    } catch (e) {
+      /* extension context gone (extension reloaded under the page) */
+    }
+    return null;
+  }
+
+  function saveTellPref() {
+    const area = prefArea();
+    if (!area) return;
+    try {
+      area.set({ [TELL_PREF_KEY]: showTell });
+    } catch (e) {
+      /* not remembered this time; the panel on screen is still right */
+    }
+  }
+
+  function loadTellPref() {
+    const area = prefArea();
+    if (!area) return;
+    try {
+      area.get(TELL_PREF_KEY, (stored) => {
+        if (stored && typeof stored[TELL_PREF_KEY] === "boolean") {
+          showTell = stored[TELL_PREF_KEY];
+          const p = panel();
+          const box = p && p.querySelector(`.${BOX_CLASS}`);
+          if (box) syncControls(box);
+        }
+      });
+    } catch (e) {
+      /* default (shown) stays */
+    }
+  }
+  loadTellPref();
 
   function download() {
     if (!lines.length) return;

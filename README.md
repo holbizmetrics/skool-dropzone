@@ -58,7 +58,7 @@ For member-only meetings, where the whole point is "admins aren't here" — that
 
 ## Status
 
-**Working extension. The newest version is v0.8.15, on the `feat/hosted-relay` branch; the default branch `master` is still at v0.7.0.** What the branch adds since v0.7.0 (hosted relay, connecting through Skool's own call, reactions and polls, breakout rooms, meeting archive, live transcript with speaker names) and what was seen in real Skool calls in Brave and Chrome is recorded in [`ROADMAP.md`](ROADMAP.md) on that branch. The spine, as of v0.7.0:
+**Working extension. The newest version is v0.8.16, on the `feat/hosted-relay` branch; the default branch `master` is still at v0.7.0.** What the branch adds since v0.7.0 (hosted relay, connecting through Skool's own call, reactions and polls, breakout rooms, meeting archive, live transcript with speaker names) and what was seen in real Skool calls in Brave and Chrome is recorded in [`ROADMAP.md`](ROADMAP.md) on that branch. The spine, as of v0.7.0:
 
 - **Phases 0–1** — MV3 extension loads on `skool.com/live/*`, auto-opens a docked panel when a call starts (Stream.io at the time; Agora since 2026-11).
 - **Phase 2–3** — E2EE WebRTC mesh (PBKDF2 → AES-GCM), localhost signaling relay, multi-peer presence.
