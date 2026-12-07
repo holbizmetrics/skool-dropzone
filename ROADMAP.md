@@ -503,7 +503,11 @@ The saved file has not been opened from a real call yet. Suggestions 2 and 3: no
 transcript panel copies one sentence to the clipboard; the user pastes it into Skool's chat. Nothing
 is posted for them. If the clipboard is blocked, the sentence is shown to copy by hand. The
 sentence is Claude's draft (`CALL_NOTICE` in `transcribe.js`) until the operator gives his own words.
-Not yet clicked in a real call. Suggestion 3: still no decision.
+Not yet clicked in a real call.
+
+**Suggestion 3 DECIDED 2026-12-07 (operator: "Keep them visible for now.").** "(speaker unclear)" lines stay
+visible. The operator said "for now": this is the current choice, not a permanent promise, and he may
+revisit it. No code change.
 
 ## Live call 2026-11-30 (Brave): what was seen
 
