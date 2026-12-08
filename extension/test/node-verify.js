@@ -708,9 +708,9 @@ function bytesEqual(a, b) {
     const panelSrcHint = fs.readFileSync(path.join(__dirname, "..", "content", "panel.js"), "utf8");
     const hint = (panelSrcHint.match(/<div class="sdz-join-hint">([\s\S]*?)<\/div>/) || [])[1] || "";
     check("a hint sits right under the Join room button", /sdz-join"[^>]*>Join room<\/button>\s*<\/div>\s*<div class="sdz-join-hint">/.test(panelSrcHint));
-    check("the hint says automatic connecting needs different Skool accounts", /different Skool accounts/.test(hint));
-    check("the hint sends a same-account user to Connect by code", /Same account/.test(hint) && /Connect by code/.test(hint));
-    check("the code steps say not to click Join room", /same passphrase<\/strong> in the box above\. Do not click Join room\./.test(panelSrcHint));
+    check("the hint says each computer needs its own Skool account", /own Skool account/.test(hint));
+    check("the hint says why: a second computer with the same account pushes the first out", /pushes the first one out/.test(hint));
+    check("the hint no longer sends a same-account user to Connect by code (live 2026-12-07: that cannot work either)", !/Connect by code/.test(hint));
   }
 
   console.log("\nNotice colours (live 2026-11-20: 'A member connected' rendered red italic, like an error):");

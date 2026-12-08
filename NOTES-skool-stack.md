@@ -16,7 +16,7 @@
 | In-call message channel | an object in Skool's React tree with `publish(topic, text)`, `onMessage(topic, cb)` (returns unsubscribe), `getState().status === "connected"`, `.uid`, `.channel`; messages arrive as `{ payload, publisher }` | read in Skool Extensions 1.9.5 `content/raisehand-bridge.js` (they use topic `"skt"`); our own `skool-bridge.js` finds it live (topic `"sdz"`) |
 | Participant names (full list) | `profiles` (uid -> { name }) in the same React tree | Skool Extensions 1.9.5; not yet used by us |
 | Per-speaker audio | Agora connection `getClient().remoteUsers[].audioTrack` | Skool Extensions 1.9.5 records each speaker from these; not yet used by us |
-| One connection per account | a second tab of the SAME account cuts the first: `publish failed: Signaling is not connected`; both tabs share one call id | live, two tabs, 2026-11-20 |
+| One connection per account | a second tab of the SAME account cuts the first: `publish failed: Signaling is not connected`; both tabs share one call id. On two COMPUTERS with one account, the second pushes the first out of the call (operator saw it as being logged out), so the panel goes too and even Connect by code cannot finish. Operator: under the old Stream.io system the same account on two computers worked; this is new with Agora | live, two tabs, 2026-11-20; two computers, 2026-12-07 |
 
 Consequences for this project:
 - Every Stream selector and the Stream-based signaling plan in `SIGNALING-SKOOL-NATIVE-SPIKE.md` are dead. The Skool-native signaling idea now lives on the Agora channel above (`skool-bridge.js` + `auto-connect.js`, v0.8.5).

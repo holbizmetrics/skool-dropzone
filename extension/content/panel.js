@@ -207,14 +207,14 @@
         <input class="sdz-pass" type="text" placeholder="Room passphrase (recommended — blank = host can read)" autocomplete="off" />
         <button class="sdz-join" type="button">Join room</button>
       </div>
-      <div class="sdz-join-hint">Join room connects automatically only between <strong>different Skool accounts</strong>. Same account on both computers? Do not click Join room: use <strong>Connect by code</strong> below.</div>
+      <div class="sdz-join-hint">Each computer needs its <strong>own Skool account</strong>: Skool lets one account into a call only once, so a second computer with the same account pushes the first one out.</div>
       <div class="sdz-status" data-mode="offline">Not connected — join the room to chat with other members.</div>
       <div class="sdz-safeword" hidden></div>
 
       <details class="sdz-codes">
         <summary>Connect by code — two computers, no server</summary>
         <ol class="sdz-codes-help">
-          <li>Both of you type the <strong>same passphrase</strong> in the box above. Do not click Join room.</li>
+          <li>Both of you type the <strong>same passphrase</strong> in the box above.</li>
           <li>One person clicks <strong>Create my code</strong> and sends it to the other (Skool chat works).</li>
           <li>The other pastes it below, clicks <strong>Use code</strong>, and sends the reply code back.</li>
           <li>The first person pastes that reply and clicks <strong>Use code</strong>. Connected.</li>

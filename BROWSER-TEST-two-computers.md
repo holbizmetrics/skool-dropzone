@@ -1,6 +1,14 @@
 # Operator test — two computers (v0.8.6)
 
-**Who:** you (the operator). **Needs:** a second computer. Test C also needs a second Skool account.
+**Who:** you (the operator). **Needs:** a second computer AND a second Skool account (or a second
+person with their own account). **Every test below needs two accounts.**
+
+> **Corrected 2026-12-07 (live, operator).** This sheet used to say Tests A and B work with the same
+> account on both computers. They do not: Skool lets one account into a call only once, so the second
+> computer pushes the first one out of the call, and with it the panel. The earlier pass on 2026-11-20
+> was two tabs on ONE computer, which is not the same case. (Operator: before Skool moved from
+> Stream.io to Agora, one account on two computers did work.)
+
 **Why:** everything so far ran on ONE computer. On 2026-11-20 "Connect by code" worked between two
 tabs on your PC ("1 peer connected", chat both ways). What is not proven yet is the real case: two
 different computers, and two different networks.
@@ -23,7 +31,7 @@ Tick each box. If something fails, write down the **exact wording** of the messa
 
 ## Test A — Connect by code, same network (both computers on your home Wi-Fi/LAN)
 
-Works with the same Skool account on both computers.
+Needs a different Skool account on each computer (see the correction at the top).
 
 - [ ] Both: type the same passphrase (e.g. `test123`). Do **not** click Join room.
 - [ ] Both: open **"Connect by code — two computers, no server"**.
@@ -56,8 +64,7 @@ direct links. It would mean we need a relay (TURN) for that kind of network. Tel
 
 ## Test C — Automatic connecting (needs TWO DIFFERENT Skool accounts)
 
-The same account twice does NOT work for this: Skool keeps one call connection per account and both
-would have the same id. Log into the second Skool account on computer 2.
+Log into the second Skool account on computer 2.
 
 - [ ] Computer 2 logged into the **other** Skool account, both in the same call.
 - [ ] Both: type the same passphrase → click **Join room** (this time yes).
